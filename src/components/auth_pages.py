@@ -56,16 +56,14 @@ def show_login_form():
         
         if st.form_submit_button("Login", use_container_width=True, type="primary"):
             if email and password:
-                success, result = SessionManager.login(email, password)
-                if success:
-                    # Show success message with spinner
-                    with st.spinner("Logging in..."):
-                        success_placeholder = st.empty()
-                        success_placeholder.success("Login successful! Redirecting...")
-                        time.sleep(1)  # Brief pause to show message
+                with st.spinner("Logging in..."):
+                    success, result = SessionManager.login(email, password)
+                    if success:
+                        st.session_state.authenticated = True
+                        st.session_state.user = result
                         st.rerun()
-                else:
-                    st.error(f"Login failed: {result}")
+                    else:
+                        st.error(f"Login failed: {result}")
             else:
                 st.error("Please enter both email and password")
 
@@ -102,8 +100,6 @@ def show_signup_form():
                 if success:
                     st.session_state.authenticated = True
                     st.session_state.user = response
-                    st.success("Account created successfully! Redirecting...")
-                    time.sleep(1)
                     st.rerun()
                 else:
                     st.error(f"Sign up failed: {response}")

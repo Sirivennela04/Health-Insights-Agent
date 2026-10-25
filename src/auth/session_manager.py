@@ -28,13 +28,17 @@ class SessionManager:
         # Update last activity
         st.session_state.last_activity = datetime.now()
         
-        # Validate token and user data
+        # Validate token and user data periodically (every 5 minutes) to avoid UI latency and flicker
         if 'user' in st.session_state:
-            user_data = st.session_state.auth_service.validate_session_token()
-            if not user_data:
-                SessionManager.clear_session_state()
-                st.error("Invalid session. Please log in again.")
-                st.rerun()
+            now = datetime.now()
+            last_checked = st.session_state.get('_last_token_check')
+            if not last_checked or (now - last_checked) > timedelta(minutes=5):
+                st.session_state._last_token_check = now
+                user_data = st.session_state.auth_service.validate_session_token()
+                if not user_data:
+                    SessionManager.clear_session_state()
+                    st.error("Session expired. Please log in again.")
+                    st.rerun()
     
     @staticmethod
     def _restore_from_storage():

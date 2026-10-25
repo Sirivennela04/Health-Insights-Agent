@@ -17,10 +17,21 @@ def extract_text_from_pdf(pdf_file):
                 return f"PDF exceeds maximum page limit of {MAX_PDF_PAGES}"
                 
             for page in pdf.pages:
-                extracted = page.extract_text()
-                if not extracted:
-                    return "Could not extract text from PDF. Please ensure it's not a scanned document."
-                text += extracted + "\n"
+                page_text = page.extract_text() or ""
+                # If page text is sparse/empty, check for tables (common in medical lab reports)
+                if not page_text.strip():
+                    tables = page.extract_tables() or []
+                    for table in tables:
+                        for row in table:
+                            if row:
+                                row_str = " | ".join(str(cell) for cell in row if cell is not None)
+                                if row_str.strip():
+                                    page_text += row_str + "\n"
+                if page_text.strip():
+                    text += page_text + "\n"
+            
+            if not text.strip():
+                return "Could not extract text from PDF. Please ensure it's not a scanned document (it must contain selectable/searchable digital text)."
         
         # Validate extracted content
         is_valid, error = validate_pdf_content(text)

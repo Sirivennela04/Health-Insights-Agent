@@ -1,163 +1,263 @@
-# 🩺 HIA (Health Insights Agent)
+# 🩺 Health Insights Agent (HIA)
 
-AI Agent to analyze blood reports and provide detailed health insights.
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.42+-FF4B4B?style=for-the-badge&logo=Streamlit&logoColor=white)](https://streamlit.io/)
+[![Groq](https://img.shields.io/badge/Groq-Inference-F05A28?style=for-the-badge&logo=fastapi&logoColor=white)](https://groq.com/)
+[![LangChain](https://img.shields.io/badge/LangChain-RAG-1C3C3C?style=for-the-badge&logo=chainlink&logoColor=white)](https://www.langchain.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-Database%20%26%20Auth-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)](https://supabase.com/)
+[![Python](https://img.shields.io/badge/Python-3.10+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
-<p align="center">
-  <a href="https://github.com/harshhh28/hia/issues"><img src="https://img.shields.io/github/issues/harshhh28/hia"></a> 
-  <a href="https://github.com/harshhh28/hia/stargazers"><img src="https://img.shields.io/github/stars/harshhh28/hia"></a>
-  <a href="https://github.com/harshhh28/hia/network/members"><img src="https://img.shields.io/github/forks/harshhh28/hia"></a>
-  <a href="https://github.com/harshhh28/hia/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-MIT-blue.svg">
-  </a>
-</p>
+An intelligent, full-stack medical analysis agent that translates complex blood lab reports into structured, accessible health insights. Features automated multi-model AI reasoning, multi-page PDF tabular extraction, and interactive follow-up Q&A powered by Retrieval-Augmented Generation (RAG).
 
-<p align="center">
-  <a href="#-features">Features</a> |
-  <a href="#%EF%B8%8F-tech-stack">Tech Stack</a> |
-  <a href="#-installation">Installation</a> |
-  <a href="#-project-structure">Project Structure</a> |
-  <a href="#-contributing">Contributing</a> |
-  <a href="#%EF%B8%8F-author">Author</a>
-</p>
+---
 
-<p align="center">
-  <a href="https://github.com/harshhh28/hia"><img src="https://raw.githubusercontent.com/harshhh28/hia/main/public/HIA_demo.gif" alt="Usage Demo"></a>
-</p>
+## 📑 Table of Contents
 
-## 🌟 Features
+- [Overview](#-overview)
+- [Key Features](#-key-features)
+- [Architecture](#-architecture)
+- [Tech Stack](#-tech-stack)
+- [Getting Started](#-getting-started)
+  - [Prerequisites](#prerequisites)
+  - [Installation](#installation)
+  - [Environment Configuration](#environment-configuration)
+  - [Database Setup](#database-setup)
+  - [Running Locally](#running-locally)
+- [Deployment](#-deployment)
+- [Project Structure](#-project-structure)
+- [Medical Disclaimer](#-medical-disclaimer)
+- [Author & License](#-author--license)
 
-- **Agent-based architecture**
-  - **Analysis Agent**: Report analysis with in-context learning from previous analyses and a built-in knowledge base
-  - **Chat Agent**: RAG-powered follow-up Q&A over your report (FAISS + HuggingFace embeddings)
-- **Multi-model cascade** via Groq with automatic fallback (primary → secondary → tertiary → fallback)
-- **Chat sessions**: Create multiple analysis sessions; each session stores report, analysis, and follow-up messages in Supabase
-- **Report sources**: Upload your own PDF or use the built-in sample report for quick testing
-- **PDF handling**: Upload up to 20MB, max 50 pages; validation for file type and medical-report content
-- **Daily analysis limit**: Configurable cap (default 15/day) with countdown in the sidebar
-- **Secure auth**: Supabase Auth (sign up / sign in), session validation, and configurable session timeout
-- **Session history**: View, switch, and delete past sessions; report text persisted for follow-up chat across reloads
-- **Modern UI**: Responsive Streamlit app with sidebar session list, user greeting, and real-time feedback
+---
+
+## 💡 Overview
+
+Routine blood work is one of the most common diagnostic tools in modern healthcare, yet lab reports are filled with clinical jargon, reference ranges, and abbreviations that can be difficult for patients to interpret.
+
+**Health Insights Agent (HIA)** bridges this gap by providing:
+1. **Clinical Biomarker Interpretation**: Evaluates complete blood counts (CBC), metabolic panels, lipid profiles, thyroid panels, and organ markers against standardized reference ranges.
+2. **Personalized Health Risk Categorization**: Synthesizes multi-parameter evidence to assess potential risks (e.g. metabolic syndrome, cardiovascular indicators, anemia, liver/kidney function).
+3. **Conversational Follow-Up**: Allows patients to ask follow-up questions directly grounded in their specific report context using a local RAG vector pipeline.
+
+---
+
+## ✨ Key Features
+
+- **Multi-Page PDF & Table Parser**: Intelligent text and table extraction using `pdfplumber` that aggregates tabular lab values across multi-page clinical documents without failing on logo/cover pages.
+- **Multi-Model Inference Cascade**: Utilizes Groq's low-latency LPU inference with an automatic fallback hierarchy (`qwen/qwen3.8-27b` → `openai/gpt-oss-120b` → `openai/gpt-oss-20b`) to guarantee high availability and uptime.
+- **RAG-Powered Follow-Up Chat**: Follow-up conversations index extracted patient data into a FAISS CPU vector store with `all-MiniLM-L6-v2` embeddings, ensuring answers remain strictly grounded in the uploaded report.
+- **Secure Cloud Persistence**: Supabase authentication and PostgreSQL backend securely store user accounts, chat sessions, and timestamped conversation history.
+- **Built-in Sample Testing**: Test the complete analysis and conversational pipeline with a single click using pre-loaded standardized blood reports.
+- **Daily Usage & Rate Limiting**: Built-in quota tracking with automatic reset windows to prevent abuse and manage API consumption.
+
+---
+
+## 🏗️ Architecture
+
+```mermaid
+graph TD
+    A[Patient / User] -->|Uploads PDF / Sample Report| B[Streamlit Frontend]
+    B --> C[PDF Extraction & Validation Engine]
+    C -->|Extracts Tabular Text & Biomarkers| D[Analysis Agent]
+    D -->|Cascading Inference| E[Groq LPU Models]
+    E -->|Structured Medical Insights| B
+    C -->|Report Text Chunks| F[LangChain RAG Pipeline]
+    F -->|HuggingFace Embeddings| G[FAISS Vector Store]
+    A -->|Follow-up Questions| H[Chat Agent]
+    G -->|Context Retrieval| H
+    H -->|Grounded Answers| B
+    B <--->|Auth & Session History| I[(Supabase PostgreSQL)]
+```
+
+---
 
 ## 🛠️ Tech Stack
 
-- **Frontend**: Streamlit (1.42+)
-- **AI / LLM**
-  - **Report analysis**: Groq with multi-model fallback via `ModelManager`
-    - Primary: `meta-llama/llama-4-maverick-17b-128e-instruct`
-    - Secondary: `llama-3.3-70b-versatile`
-    - Tertiary: `llama-3.1-8b-instant`
-    - Fallback: `llama3-70b-8192`
-  - **Follow-up chat**: RAG with LangChain, HuggingFace embeddings (`all-MiniLM-L6-v2`), FAISS vector store, and Groq (`llama-3.3-70b-versatile`)
-- **Database**: Supabase (PostgreSQL)
-  - Tables: `users`, `chat_sessions`, `chat_messages`
-- **Auth**: Supabase Auth, Gotrue
-- **PDF**: PDFPlumber (text extraction), filetype (file validation)
-- **Libraries**: LangChain, LangChain Community, LangChain HuggingFace, LangChain Text Splitters, sentence-transformers, FAISS (CPU)
+| Layer | Technology | Purpose |
+|---|---|---|
+| **Frontend** | Streamlit (1.42+) | Interactive responsive UI, state management, session handling |
+| **Inference Engine** | Groq LPU API | Ultra-low latency LLM inference cascade (`qwen/qwen3.8-27b`, `openai/gpt-oss-120b`) |
+| **RAG & Vector Store** | LangChain & FAISS (CPU) | Context chunking, vector indexing, conversational retrieval |
+| **Embeddings** | HuggingFace `sentence-transformers` | `all-MiniLM-L6-v2` local semantic embedding generation |
+| **Database & Auth** | Supabase (PostgreSQL) | User authentication, chat session metadata, persistent message storage |
+| **Document Processing** | PDFPlumber & FileType | PDF structure validation, multi-page text and table extraction |
 
-## 🚀 Installation
+---
 
-#### Requirements 📋
+## 🚀 Getting Started
 
-- Python 3.8+
-- Streamlit 1.42+
-- Supabase account
-- Groq API key
-- PDFPlumber, filetype
+### Prerequisites
 
-#### Getting Started 📝
+- **Python**: Version 3.10, 3.11, or 3.12 installed
+- **Supabase Account**: Free project created at [supabase.com](https://supabase.com)
+- **Groq API Key**: Free API key generated at [console.groq.com/keys](https://console.groq.com/keys)
 
-1. Clone the repository:
+---
 
-```bash
-git clone https://github.com/harshhh28/hia.git
-cd hia
-```
+### Installation
 
-2. Install dependencies:
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Sirivennela04/Health-Insights-Agent.git
+   cd Health-Insights-Agent
+   ```
 
-```bash
-pip install -r requirements.txt
-```
+2. **Create a virtual environment (optional but recommended)**:
+   ```bash
+   python -m venv venv
+   # On Windows:
+   .\venv\Scripts\activate
+   # On macOS/Linux:
+   source venv/bin/activate
+   ```
 
-3. Required environment variables (in `.streamlit/secrets.toml`):
+3. **Install dependencies**:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+---
+
+### Environment Configuration
+
+Create a file named `.streamlit/secrets.toml` in your project root with your credentials:
 
 ```toml
-SUPABASE_URL = "your-supabase-url"
-SUPABASE_KEY = "your-supabase-key"
-GROQ_API_KEY = "your-groq-api-key"
+# Supabase Configuration
+SUPABASE_URL = "https://your-project-id.supabase.co"
+SUPABASE_KEY = "your-supabase-service-role-or-anon-key"
+SUPABASE_PUBLISHABLE_KEY = "your-publishable-key"
+SUPABASE_JWKS_URL = "https://your-project-id.supabase.co/auth/v1/.well-known/jwks.json"
+
+# Groq API Configuration
+GROQ_API_KEY = "gsk_your_groq_api_key_here"
 ```
 
-4. Set up Supabase database schema:
+> **Security Note**: `.streamlit/secrets.toml` is listed in `.gitignore` and must never be committed to public version control.
 
-The application uses three tables: `users`, `chat_sessions`, and `chat_messages`. Use the SQL script at `public/db/script.sql` to create them.
+---
 
-![database schema](https://raw.githubusercontent.com/harshhh28/hia/main/public/db/schema.png)
+### Database Setup
 
-(You can turn off email confirmation on signup in Supabase: **Authentication → Providers → Email → Confirm email**.)
+1. Open your [Supabase Dashboard](https://supabase.com/dashboard) and navigate to the **SQL Editor**.
+2. Run the migration script located at `public/db/script.sql`:
 
-5. Run the application:
+```sql
+-- Create users table
+CREATE TABLE users (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    email TEXT NOT NULL,
+    name TEXT,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create chat_sessions table
+CREATE TABLE chat_sessions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    title TEXT,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users(id)
+);
+
+-- Create chat_messages table
+CREATE TABLE chat_messages (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    session_id UUID NOT NULL,
+    content TEXT,
+    role TEXT,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (session_id) REFERENCES chat_sessions(id)
+);
+
+-- Indexes & constraints
+CREATE INDEX idx_chat_sessions_user_id ON chat_sessions(user_id);
+CREATE INDEX idx_chat_messages_session_id ON chat_messages(session_id);
+ALTER TABLE users ADD CONSTRAINT unique_email UNIQUE (email);
+```
+
+3. *(Optional for instant signup)*: Go to **Authentication** → **Providers** → **Email** and toggle off **Confirm email**.
+
+---
+
+### Running Locally
+
+Launch the application:
 
 ```bash
-streamlit run src\main.py
+python -m streamlit run src/main.py
 ```
+
+The application will open in your browser at `http://localhost:8501`.
+
+---
+
+## ☁️ Deployment
+
+### Streamlit Community Cloud (Recommended)
+
+1. Push your repository to GitHub:
+   ```bash
+   git push -u origin main
+   ```
+2. Go to **[share.streamlit.io](https://share.streamlit.io/)** and sign in with your GitHub account.
+3. Click **New app** and configure:
+   - **Repository**: `Sirivennela04/Health-Insights-Agent`
+   - **Branch**: `main`
+   - **Main file path**: `src/main.py`
+4. Expand **Advanced settings...** → **Secrets**, and paste the contents of your `.streamlit/secrets.toml`.
+5. Click **Deploy!**
+
+---
 
 ## 📁 Project Structure
 
 ```
-hia/
-├── requirements.txt
-├── README.md
-├── src/
-│   ├── main.py                 # Application entry point; chat UI and session flow
-│   ├── auth/
-│   │   ├── auth_service.py     # Supabase auth, sessions, chat message persistence
-│   │   └── session_manager.py # Session init, timeout, create/delete chat sessions
-│   ├── components/
-│   │   ├── analysis_form.py    # Report source (upload/sample), patient form, analysis trigger
-│   │   ├── auth_pages.py       # Login / signup pages
-│   │   ├── footer.py           # Footer component
-│   │   ├── header.py           # User greeting
-│   │   └── sidebar.py          # Session list, new session, daily limit, logout
-│   ├── config/
-│   │   ├── app_config.py       # App name, limits (upload, pages, analysis, timeout)
-│   │   ├── prompts.py          # Specialist prompts for report analysis
-│   │   └── sample_data.py      # Sample blood report for "Use Sample PDF"
-│   ├── services/
-│   │   └── ai_service.py       # Analysis + chat entry points; vector store caching
-│   ├── agents/
-│   │   ├── analysis_agent.py   # Report analysis, rate limits, knowledge base, in-context learning
-│   │   ├── chat_agent.py       # RAG pipeline (embeddings, FAISS, query contextualization)
-│   │   └── model_manager.py   # Groq multi-model cascade and fallback
-│   └── utils/
-│       ├── validators.py       # Email, password, PDF file and content validation
-│       └── pdf_extractor.py   # PDF text extraction and validation
+Health-Insights-Agent/
+├── .streamlit/
+│   └── secrets.toml          # App secrets (Supabase, Groq)
 ├── public/
 │   └── db/
-│       ├── script.sql          # Supabase schema (users, chat_sessions, chat_messages)
-│       └── schema.png          # Schema diagram
+│       ├── script.sql        # Supabase database schema
+│       └── schema.png        # Entity relationship diagram
+├── src/
+│   ├── main.py               # Main application entry point & session routing
+│   ├── agents/
+│   │   ├── analysis_agent.py # Blood report analysis & knowledge base
+│   │   ├── chat_agent.py     # RAG conversational retrieval pipeline
+│   │   └── model_manager.py # Groq multi-model cascade & fallback logic
+│   ├── auth/
+│   │   ├── auth_service.py   # Supabase authentication & message persistence
+│   │   └── session_manager.py# Client session state & token management
+│   ├── components/
+│   │   ├── analysis_form.py  # Report upload and patient intake form
+│   │   ├── auth_pages.py     # Login and registration interface
+│   │   ├── footer.py         # Application footer with responsive styling
+│   │   ├── header.py         # Navigation & user profile greeting
+│   │   └── sidebar.py        # Chat session management & usage limits
+│   ├── config/
+│   │   ├── app_config.py     # Application constants & limits
+│   │   ├── prompts.py        # Clinical specialist prompts
+│   │   └── sample_data.py    # Standardized sample lab report data
+│   ├── services/
+│   │   └── ai_service.py     # Analysis & chat agent dispatching
+│   └── utils/
+│       ├── pdf_extractor.py  # Tabular PDF extraction pipeline
+│       └── validators.py     # Clinical report keyword & input validation
+├── requirements.txt          # Python dependencies
+├── README.md                 # Project documentation
+└── LICENSE                   # MIT License
 ```
 
-## 👥 Contributing
+---
 
-Contributions are welcome! Please read our [Contributing Guidelines](CONTRIBUTING.md) for details on how to submit pull requests, the development workflow, coding standards, and more.
+## ⚠️ Medical Disclaimer
 
-We appreciate all contributions, from reporting bugs and improving documentation to implementing new features.
+> **IMPORTANT**: Health Insights Agent (HIA) is designed for **educational and informational purposes only**. It is not a substitute for professional medical advice, clinical diagnosis, or treatment. Always consult with a qualified physician or healthcare provider regarding any questions about a medical condition or lab test results. Never disregard professional medical advice or delay seeking care because of information provided by this application.
 
-## 👨‍💻 Contributors
+---
 
-Thanks to all the amazing contributors who have helped improve this project!
+## 👩‍💻 Author & License
 
-| Avatar | Name | GitHub | Role | Contributions | PR(s) | Notes |
-|--------|------|--------|------|---------------|-------|-------|
-| <img src="https://github.com/harshhh28.png" width="50px" height="50px" alt="harshhh28 avatar"/> | Harsh Gajjar | [harshhh28](https://github.com/harshhh28) | Project Creator & Maintainer | Core implementation, Documentation | N/A | Lead Developer |
-| <img src="https://github.com/gaurav98095.png" width="50px" height="50px" alt="gaurav98095 avatar"/> | Gaurav | [gaurav98095](https://github.com/gaurav98095) | Contributor | DB Schema, bugs | [#1](https://github.com/harshhh28/hia/pull/1), [#5](https://github.com/harshhh28/hia/pull/5), [#6](https://github.com/harshhh28/hia/pull/6), [#7](https://github.com/harshhh28/hia/pull/7) | Database Design, bugs |
-
-<!-- To future contributors: Your profile will be added here when your PR is merged! -->
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/harshhh28/hia/blob/main/LICENSE) file for details.
-
-## 🙋‍♂️ Author
-
-Created by [Harsh Gajjar](https://harshgajjar.vercel.app)
+- **Developer**: [Sirivennela Chethireddy](https://github.com/Sirivennela04)
+- **License**: Distributed under the [MIT License](LICENSE).

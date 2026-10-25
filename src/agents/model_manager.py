@@ -21,25 +21,25 @@ class ModelManager:
     MODEL_CONFIG = {
         ModelTier.PRIMARY: {
             "provider": "groq",
-            "model": "meta-llama/llama-4-maverick-17b-128e-instruct",
+            "model": "qwen/qwen3.8-27b",
             "max_tokens": 2000,
             "temperature": 0.7
         },
         ModelTier.SECONDARY: {
             "provider": "groq", 
-            "model": "llama-3.3-70b-versatile",
-            "max_tokens": 2000,
+            "model": "openai/gpt-oss-120b",
+            "max_tokens": 2500,
             "temperature": 0.7
         },
         ModelTier.TERTIARY: {
             "provider": "groq",
-            "model": "llama-3.1-8b-instant",
-            "max_tokens": 2000, 
+            "model": "openai/gpt-oss-20b",
+            "max_tokens": 2500, 
             "temperature": 0.7
         },
         ModelTier.FALLBACK: {
             "provider": "groq",
-            "model": "llama3-70b-8192",
+            "model": "qwen/qwen3.8-27b",
             "max_tokens": 2000,
             "temperature": 0.7
         }
@@ -52,7 +52,9 @@ class ModelManager:
     def _initialize_clients(self):
         """Initialize API clients for each provider."""
         try:
-            self.clients["groq"] = groq.Groq(api_key=st.secrets["GROQ_API_KEY"])
+            api_key = st.secrets.get("GROQ_API_KEY", "")
+            if api_key and str(api_key).strip():
+                self.clients["groq"] = groq.Groq(api_key=str(api_key).strip())
         except Exception as e:
             logger.error(f"Failed to initialize Groq client: {str(e)}")
 
@@ -61,8 +63,24 @@ class ModelManager:
         Generate analysis using the best available model with automatic fallback.
         Implements agent-based decision making for model selection.
         """
+        api_key = st.secrets.get("GROQ_API_KEY", "")
+        if not api_key or not str(api_key).strip():
+            return {
+                "success": False,
+                "error": "GROQ_API_KEY is missing or empty in .streamlit/secrets.toml. Please paste your Groq API key into .streamlit/secrets.toml to analyze reports."
+            }
+
+        # Lazy re-init if client wasn't initialized
+        if "groq" not in self.clients:
+            self._initialize_clients()
+            if "groq" not in self.clients:
+                return {
+                    "success": False,
+                    "error": "Failed to initialize Groq client. Please verify your GROQ_API_KEY in .streamlit/secrets.toml."
+                }
+
         if retry_count > 3:
-            return {"success": False, "error": "All models failed after multiple retries"}
+            return {"success": False, "error": "All models failed after multiple retries. Please check your Groq API key and quota."}
 
         # Determine which model tier to use based on retry count
         if retry_count == 0:

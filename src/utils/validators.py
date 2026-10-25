@@ -57,7 +57,10 @@ def validate_pdf_content(text):
     medical_terms = [
         'blood', 'test', 'report', 'laboratory', 'lab', 'patient', 'specimen',
         'reference range', 'analysis', 'results', 'medical', 'diagnostic',
-        'hemoglobin', 'wbc', 'rbc', 'platelet', 'glucose', 'creatinine'
+        'hemoglobin', 'wbc', 'rbc', 'platelet', 'glucose', 'creatinine',
+        'serum', 'lipid', 'cholesterol', 'triglycerides', 'hdl', 'ldl',
+        'cbc', 'differential', 'urea', 'bun', 'ast', 'alt', 'sgot', 'sgpt',
+        'bilirubin', 'thyroid', 'tsh', 't3', 't4', 'hba1c', 'vitamin', 'calcium'
     ]
     
     # Validate minimum text length

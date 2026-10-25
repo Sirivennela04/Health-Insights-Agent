@@ -67,7 +67,8 @@ class AnalysisAgent:
         # Enhance prompt with in-context learning (only if chat_history is provided)
         enhanced_prompt = self._build_enhanced_prompt(system_prompt, processed_data, chat_history) if chat_history else system_prompt
         
-        # Generate analysis using model manager
+        # Generate analysis using fresh model manager
+        self.model_manager = ModelManager()
         result = self.model_manager.generate_analysis(processed_data, enhanced_prompt)
         
         if result["success"]:

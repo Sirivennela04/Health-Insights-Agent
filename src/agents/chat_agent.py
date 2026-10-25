@@ -1,3 +1,4 @@
+# pyrefly: ignore[missing-import]
 import streamlit as st
 from groq import Groq
 from langchain_text_splitters import RecursiveCharacterTextSplitter
@@ -13,7 +14,7 @@ class ChatAgent:
             chunk_size=1000, chunk_overlap=200
         )
         self.client = Groq(api_key=st.secrets["GROQ_API_KEY"])
-        self.model_name = "llama-3.3-70b-versatile"
+        self.model_name = "qwen/qwen3.8-27b"
 
     def initialize_vector_store(self, text_content):
         """Create vector store from text content."""

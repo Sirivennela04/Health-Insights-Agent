@@ -12,8 +12,6 @@ st.set_page_config(
     page_title="HIA - Health Insights Agent", page_icon="🩺", layout="wide"
 )
 
-# Initialize session state
-SessionManager.init_session()
 
 # Hide all Streamlit form-related elements
 st.markdown(
