@@ -75,13 +75,20 @@ class AuthService:
 
     def sign_up(self, email, password, name):
         try:
-            auth_response = self.supabase.auth.sign_up(
-                {
-                    "email": email,
-                    "password": password,
-                    "options": {"data": {"name": name}},
-                }
-            )
+            signup = self.supabase.auth.sign_up
+            params = signature(signup).parameters
+            credentials = {"email": email, "password": password}
+            metadata = {"name": name}
+            if "credentials" in params:
+                auth_response = signup(
+                    credentials={**credentials, "options": {"data": metadata}}
+                )
+            else:
+                if "options" in params:
+                    credentials["options"] = {"data": metadata}
+                elif "data" in params:
+                    credentials["data"] = metadata
+                auth_response = signup(**credentials)
 
             if not auth_response.user:
                 return False, "Failed to create user account"
@@ -108,7 +115,7 @@ class AuthService:
             error_msg = str(e).lower()
             if "duplicate" in error_msg or "already registered" in error_msg:
                 return False, "Email already registered"
-            return False, f"Sign up failed: {str(e)}"
+            return False, str(e)
 
     def sign_in(self, email, password):
         try:
