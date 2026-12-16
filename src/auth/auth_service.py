@@ -1,6 +1,7 @@
 import streamlit as st
 from supabase import create_client
 from datetime import datetime
+from inspect import signature
 import time
 import re
 
@@ -119,9 +120,12 @@ class AuthService:
             except Exception:
                 pass
 
-            auth_response = self.supabase.auth.sign_in_with_password(
-                {"email": email, "password": password}
-            )
+            login = self.supabase.auth.sign_in_with_password
+            # Supabase clients differ in how they accept password credentials.
+            if "credentials" in signature(login).parameters:
+                auth_response = login(credentials={"email": email, "password": password})
+            else:
+                auth_response = login(email=email, password=password)
 
             if auth_response and auth_response.user:
                 # Get user data
